@@ -62,6 +62,7 @@ async function onText(text) {
 function connect() {
   if (receiver) receiver.stop();
   const channel = current = getChannel();
+  statusBar.show();
   receiver = new Receiver({
     server: server(),
     channel,
@@ -125,7 +126,13 @@ function activate(context) {
 
   connect();
   // Chạy lại lệnh cài hoặc đổi kênh ở cửa sổ khác thì tự nối sang kênh mới
-  fs.watchFile(CHANNEL_FILE, { interval: 2000 }, () => {
+  fs.watchFile(CHANNEL_FILE, { interval: 2000 }, (now) => {
+    if (now.mtimeMs === 0) { // file bị xóa, tức là vừa chạy lệnh gỡ: ngừng nhận ngay
+      if (receiver) receiver.stop();
+      current = null;
+      statusBar.hide();
+      return;
+    }
     const channel = readChannel();
     if (channel && channel !== current) connect();
   });

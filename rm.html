@@ -1,0 +1,21 @@
+# Phone Clip uninstaller for Windows PowerShell: irm https://vsclip.github.io/rm | iex
+& {
+  $ErrorActionPreference = 'Stop'
+  $file = Join-Path $env:USERPROFILE '.phone-clip'
+  $ok = $true
+
+  $cmd = Get-Command code.cmd -ErrorAction SilentlyContinue | Select-Object -First 1
+  $code = if ($cmd) { $cmd.Source } else {
+    @("$env:LOCALAPPDATA\Programs\Microsoft VS Code\bin\code.cmd",
+      "$env:ProgramFiles\Microsoft VS Code\bin\code.cmd") |
+      Where-Object { Test-Path $_ } | Select-Object -First 1
+  }
+  if ($code -and ((& $code --list-extensions) -contains 'local.phone-clip')) {
+    & $code --uninstall-extension local.phone-clip
+    $ok = $LASTEXITCODE -eq 0
+  }
+  if (Test-Path $file) { Remove-Item $file -Force }
+
+  if ($ok) { Write-Host 'done' }
+  else { Write-Host 'Go extension that bai, xem loi ben tren.' -ForegroundColor Red }
+}
