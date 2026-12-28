@@ -56,7 +56,6 @@ async function onText(text) {
   if (config().get('insertAtCursor') && editor && vscode.window.state.focused) {
     await editor.edit((e) => editor.selections.forEach((s) => e.replace(s, text)));
   }
-  vscode.window.setStatusBarMessage(`$(check) Đã nhận ${text.length} ký tự từ iPhone`, 4000);
 }
 
 function connect() {
