@@ -1,0 +1,35 @@
+# Phone Clip installer for Windows PowerShell: irm https://vsclip.github.io | iex
+& {
+  $ErrorActionPreference = 'Stop'
+  $ProgressPreference = 'SilentlyContinue'
+  $file = Join-Path $env:USERPROFILE '.phone-clip'
+
+  $cmd = Get-Command code.cmd -ErrorAction SilentlyContinue | Select-Object -First 1
+  $code = if ($cmd) { $cmd.Source } else {
+    @("$env:LOCALAPPDATA\Programs\Microsoft VS Code\bin\code.cmd",
+      "$env:ProgramFiles\Microsoft VS Code\bin\code.cmd") |
+      Where-Object { Test-Path $_ } | Select-Object -First 1
+  }
+  if (-not $code) {
+    Write-Host 'Chua co VS Code. Cai bang lenh: winget install Microsoft.VisualStudioCode' -ForegroundColor Red
+    return
+  }
+
+  $old = Test-Path $file
+  # Cho nhap ma, khong hien loi nhac. De trong va Enter thi giu ma cu.
+  $id = ([string](Read-Host)).ToLower() -replace '[^a-z0-9]', ''
+  if ($id.Length -ne 8 -and -not ($old -and $id -eq '')) {
+    Write-Host 'Ma kenh phai co 8 ky tu. Chay lai lenh de nhap lai.' -ForegroundColor Red
+    return
+  }
+
+  [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+  $vsix = Join-Path $env:TEMP 'phone-clip.vsix'
+  Invoke-WebRequest -UseBasicParsing 'https://vsclip.github.io/phone-clip.vsix' -OutFile $vsix
+  if ($id) { [IO.File]::WriteAllText($file, "clip-$id") }
+  & $code --install-extension $vsix --force
+  $ok = $LASTEXITCODE -eq 0
+  Remove-Item $vsix
+  if ($ok) { Write-Host 'done' }
+  else { Write-Host 'Cai extension that bai, xem loi ben tren.' -ForegroundColor Red }
+}

@@ -1,0 +1,42 @@
+{
+  "name": "phone-clip",
+  "displayName": "Phone Clip",
+  "version": "0.3.2",
+  "publisher": "local",
+  "license": "MIT",
+  "engines": { "vscode": "^1.80.0" },
+  "categories": ["Other"],
+  "extensionKind": ["ui"],
+  "main": "./extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {
+    "commands": [
+      { "command": "phoneClip.setup", "title": "Thiết lập iPhone", "category": "Phone Clip" },
+      { "command": "phoneClip.history", "title": "Lịch sử đã nhận", "category": "Phone Clip" },
+      { "command": "phoneClip.newChannel", "title": "Đổi kênh mới", "category": "Phone Clip" }
+    ],
+    "configuration": {
+      "title": "Phone Clip",
+      "properties": {
+        "phoneClip.insertAtCursor": {
+          "type": "boolean",
+          "default": false,
+          "description": "Ngoài việc đưa vào clipboard, chèn luôn văn bản vào vị trí con trỏ của cửa sổ VS Code đang dùng."
+        },
+        "phoneClip.historySize": {
+          "type": "number",
+          "default": 20,
+          "minimum": 0,
+          "maximum": 200,
+          "description": "Số đoạn gần nhất được nhớ. Chỉ nằm trong bộ nhớ, tắt VS Code là mất."
+        },
+        "phoneClip.server": {
+          "type": "string",
+          "default": "https://ntfy.sh",
+          "scope": "application",
+          "description": "Server ntfy. Đổi nếu bạn tự dựng server riêng."
+        }
+      }
+    }
+  }
+}
