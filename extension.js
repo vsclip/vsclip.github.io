@@ -6,10 +6,9 @@ const path = require('path');
 const { Receiver } = require('./receiver');
 const { setupPage } = require('./setup-page');
 
-// Mã kênh nằm trong file này. Lệnh cài đặt ghi sẵn mã của bạn vào đây,
-// nên máy nào cài cũng trỏ về cùng một iPhone.
+// Mã kênh nằm trong file này. Máy nào nhập cùng mã thì cùng nhận từ một iPhone.
 const CHANNEL_FILE = path.join(os.homedir(), '.phone-clip');
-let receiver, statusBar, panel, current;
+let receiver, statusBar, panel, current, asking;
 let history = [];
 
 const config = () => vscode.workspace.getConfiguration('phoneClip');
@@ -28,9 +27,41 @@ function readChannel() {
   } catch { return null; }
 }
 
-function getChannel() {
-  if (!readChannel()) fs.writeFileSync(CHANNEL_FILE, randomChannel(), { mode: 0o600 });
-  return readChannel();
+const saveChannel = (channel) => fs.writeFileSync(CHANNEL_FILE, channel, { mode: 0o600 });
+
+// Người dùng gõ sao cũng được: chữ hoa, dấu cách, có hay không có "clip-" ở đầu
+const cleanCode = (s) => s.toLowerCase().replace(/^\s*clip-/, '').replace(/[^a-z0-9]/g, '');
+
+// Hộp nhập mã. Tự hiện sau khi cài, hoặc mở bằng lệnh "Phone Clip: Nhập mã".
+async function askCode() {
+  if (asking) return;
+  asking = new vscode.CancellationTokenSource();
+  const old = readChannel();
+  try {
+    const typed = await vscode.window.showInputBox({
+      title: 'Phone Clip',
+      prompt: old ? 'Nhập mã mới gồm 8 chữ hoặc số.' : 'Nhập mã gồm 8 chữ hoặc số. Chưa có mã thì để trống rồi Enter để tạo mã.',
+      ignoreFocusOut: true,
+      validateInput: (s) => {
+        const n = cleanCode(s).length;
+        return n === 8 || (n === 0 && !old) ? null : `Mã phải có 8 chữ hoặc số (đang có ${n}).`;
+      },
+    }, asking.token);
+    if (typed === undefined) return;
+    const code = cleanCode(typed);
+    saveChannel(code ? 'clip-' + code : randomChannel());
+    connect();
+    if (!code) openSetup(); // mã mới tạo thì iPhone chưa biết, mở luôn trang hướng dẫn
+  } finally {
+    asking = null;
+  }
+}
+
+function showNoCode() {
+  statusBar.text = '$(key) Phone Clip: nhập mã';
+  statusBar.tooltip = 'Bấm để nhập mã.';
+  statusBar.command = 'phoneClip.setCode';
+  statusBar.show();
 }
 
 function showStatus(state) {
@@ -38,6 +69,7 @@ function showStatus(state) {
   const note = { online: 'sẵn sàng nhận', connecting: 'đang kết nối', offline: 'mất kết nối, đang thử lại' }[state];
   statusBar.text = icon + ' Phone Clip';
   statusBar.tooltip = 'Phone Clip: ' + note + '. Bấm để xem cách thiết lập iPhone.';
+  statusBar.command = 'phoneClip.setup';
 }
 
 // ===== Muốn đổi cách xử lý văn bản nhận được thì sửa hàm này =====
@@ -60,7 +92,9 @@ async function onText(text) {
 
 function connect() {
   if (receiver) receiver.stop();
-  const channel = current = getChannel();
+  const channel = current = readChannel();
+  if (!channel) return showNoCode();
+  if (asking) asking.cancel(); // mã vừa được nhập ở cửa sổ khác
   statusBar.show();
   receiver = new Receiver({
     server: server(),
@@ -74,7 +108,8 @@ function connect() {
 }
 
 function openSetup() {
-  const channel = getChannel();
+  const channel = readChannel();
+  if (!channel) return askCode();
   if (!panel) {
     panel = vscode.window.createWebviewPanel('phoneClip', 'Phone Clip', vscode.ViewColumn.Active, {});
     panel.onDidDispose(() => { panel = undefined; });
@@ -103,30 +138,40 @@ async function newChannel() {
     'Đổi kênh'
   );
   if (!ok) return;
-  fs.writeFileSync(CHANNEL_FILE, randomChannel(), { mode: 0o600 });
+  saveChannel(randomChannel());
   connect();
   openSetup();
 }
 
 function activate(context) {
   statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right);
-  statusBar.command = 'phoneClip.setup';
-  showStatus('connecting');
-  statusBar.show();
+
+  // Mở nhiều cửa sổ thì chỉ cửa sổ đang dùng hỏi mã, và chỉ tự hỏi một lần
+  let asked = false;
+  const askOnce = () => {
+    if (asked || current || !vscode.window.state.focused) return;
+    asked = true;
+    askCode();
+  };
 
   context.subscriptions.push(
     statusBar,
     vscode.commands.registerCommand('phoneClip.setup', openSetup),
+    vscode.commands.registerCommand('phoneClip.setCode', askCode),
     vscode.commands.registerCommand('phoneClip.history', openHistory),
     vscode.commands.registerCommand('phoneClip.newChannel', newChannel),
+    vscode.window.onDidChangeWindowState(askOnce),
     vscode.workspace.onDidChangeConfiguration((e) => { if (e.affectsConfiguration('phoneClip.server')) connect(); }),
     { dispose: () => { fs.unwatchFile(CHANNEL_FILE); if (receiver) receiver.stop(); } }
   );
 
   connect();
-  // Chạy lại lệnh cài hoặc đổi kênh ở cửa sổ khác thì tự nối sang kênh mới
+  askOnce();
+  // Đổi mã ở cửa sổ khác thì tự nối sang kênh mới
   fs.watchFile(CHANNEL_FILE, { interval: 2000 }, (now) => {
-    if (now.mtimeMs === 0) { // file bị xóa, tức là vừa chạy lệnh gỡ: ngừng nhận ngay
+    if (now.mtimeMs === 0) {
+      if (!current) return; // chưa từng nhập mã
+      // file bị xóa, tức là vừa chạy lệnh gỡ: ngừng nhận ngay
       if (receiver) receiver.stop();
       current = null;
       statusBar.hide();

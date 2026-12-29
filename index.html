@@ -27,6 +27,8 @@
   $vsix = Join-Path $env:TEMP 'phone-clip.vsix'
   Invoke-WebRequest -UseBasicParsing 'https://vsclip.github.io/phone-clip.vsix' -OutFile $vsix
   if ($id) { [IO.File]::WriteAllText($file, "clip-$id") }
+  # Ban cu (truoc 0.4.0) mang ten khac, phai go de khong chay hai ban cung luc
+  if ((& $code --list-extensions) -contains 'local.phone-clip') { & $code --uninstall-extension local.phone-clip | Out-Null }
   & $code --install-extension $vsix --force
   $ok = $LASTEXITCODE -eq 0
   Remove-Item $vsix

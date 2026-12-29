@@ -18,10 +18,12 @@ function setupPage(address) {
   li { margin: 6px 0; }
 </style></head><body>
 <h1>Thiết lập iPhone</h1>
-<p>Địa chỉ kênh của bạn:</p>
+<p>Mã của bạn: <code>${esc(address.split('/').pop().replace(/^clip-/, ''))}</code> (nhập mã này khi cài ở máy khác)</p>
+<p>Địa chỉ kênh:</p>
 <p><code>${esc(address)}</code></p>
 <div class="qr">${svg}</div>
 <p>Địa chỉ này là chìa khóa: ai biết đều gửi và đọc được. Đừng chụp màn hình gửi cho người khác.</p>
+<p>Nội dung đi qua server ${esc(new URL(address).host)} và được lưu tạm ở đó vài giờ. Đừng gửi mật khẩu hay mã OTP.</p>
 <h2>1. Lấy địa chỉ sang iPhone</h2>
 <p>Mở Camera, quét mã QR, nhấn giữ đường link hiện ra rồi chọn sao chép.</p>
 <h2>2. Tạo phím tắt</h2>

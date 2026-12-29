@@ -10,9 +10,14 @@
       "$env:ProgramFiles\Microsoft VS Code\bin\code.cmd") |
       Where-Object { Test-Path $_ } | Select-Object -First 1
   }
-  if ($code -and ((& $code --list-extensions) -contains 'local.phone-clip')) {
-    & $code --uninstall-extension local.phone-clip
-    $ok = $LASTEXITCODE -eq 0
+  if ($code) {
+    $installed = & $code --list-extensions
+    foreach ($ext in 'vsclip.phone-clip', 'local.phone-clip') {
+      if ($installed -contains $ext) {
+        & $code --uninstall-extension $ext
+        if ($LASTEXITCODE -ne 0) { $ok = $false }
+      }
+    }
   }
   if (Test-Path $file) { Remove-Item $file -Force }
 
