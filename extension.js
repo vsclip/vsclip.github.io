@@ -60,7 +60,7 @@ async function askCode() {
 function showNoCode() {
   statusBar.text = '$(key) Phone Clip: nhập mã';
   statusBar.tooltip = 'Bấm để nhập mã.';
-  statusBar.command = 'phoneClip.setCode';
+  statusBar.command = 'vsclip.setCode';
   statusBar.show();
 }
 
@@ -69,7 +69,7 @@ function showStatus(state) {
   const note = { online: 'sẵn sàng nhận', connecting: 'đang kết nối', offline: 'mất kết nối, đang thử lại' }[state];
   statusBar.text = icon + ' Phone Clip';
   statusBar.tooltip = 'Phone Clip: ' + note + '. Bấm để xem cách thiết lập iPhone.';
-  statusBar.command = 'phoneClip.setup';
+  statusBar.command = 'vsclip.setup';
 }
 
 // ===== Muốn đổi cách xử lý văn bản nhận được thì sửa hàm này =====
@@ -156,10 +156,10 @@ function activate(context) {
 
   context.subscriptions.push(
     statusBar,
-    vscode.commands.registerCommand('phoneClip.setup', openSetup),
-    vscode.commands.registerCommand('phoneClip.setCode', askCode),
-    vscode.commands.registerCommand('phoneClip.history', openHistory),
-    vscode.commands.registerCommand('phoneClip.newChannel', newChannel),
+    vscode.commands.registerCommand('vsclip.setup', openSetup),
+    vscode.commands.registerCommand('vsclip.setCode', askCode),
+    vscode.commands.registerCommand('vsclip.history', openHistory),
+    vscode.commands.registerCommand('vsclip.newChannel', newChannel),
     vscode.window.onDidChangeWindowState(askOnce),
     vscode.workspace.onDidChangeConfiguration((e) => { if (e.affectsConfiguration('phoneClip.server')) connect(); }),
     { dispose: () => { fs.unwatchFile(CHANNEL_FILE); if (receiver) receiver.stop(); } }

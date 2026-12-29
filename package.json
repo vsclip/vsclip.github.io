@@ -1,21 +1,22 @@
 {
   "name": "phone-clip",
   "displayName": "Phone Clip",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Beta",
   "publisher": "vsclip",
   "license": "MIT",
   "engines": { "vscode": "^1.80.0" },
   "categories": ["Other"],
   "extensionKind": ["ui"],
+  "capabilities": { "untrustedWorkspaces": { "supported": true } },
   "main": "./extension.js",
   "activationEvents": ["onStartupFinished"],
   "contributes": {
     "commands": [
-      { "command": "phoneClip.setCode", "title": "Nhập mã", "category": "Phone Clip" },
-      { "command": "phoneClip.setup", "title": "Thiết lập iPhone", "category": "Phone Clip" },
-      { "command": "phoneClip.history", "title": "Lịch sử đã nhận", "category": "Phone Clip" },
-      { "command": "phoneClip.newChannel", "title": "Đổi kênh mới", "category": "Phone Clip" }
+      { "command": "vsclip.setCode", "title": "Nhập mã", "category": "Phone Clip" },
+      { "command": "vsclip.setup", "title": "Thiết lập iPhone", "category": "Phone Clip" },
+      { "command": "vsclip.history", "title": "Lịch sử đã nhận", "category": "Phone Clip" },
+      { "command": "vsclip.newChannel", "title": "Đổi kênh mới", "category": "Phone Clip" }
     ],
     "configuration": {
       "title": "Phone Clip",
