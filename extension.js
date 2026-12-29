@@ -64,14 +64,6 @@ function showNoCode() {
   statusBar.show();
 }
 
-function showStatus(state) {
-  const icon = { online: '$(device-mobile)', connecting: '$(sync~spin)', offline: '$(debug-disconnect)' }[state];
-  const note = { online: 'sẵn sàng nhận', connecting: 'đang kết nối', offline: 'mất kết nối, đang thử lại' }[state];
-  statusBar.text = icon + ' Phone Clip';
-  statusBar.tooltip = 'Phone Clip: ' + note + '. Bấm để xem cách thiết lập iPhone.';
-  statusBar.command = 'vsclip.setup';
-}
-
 // ===== Muốn đổi cách xử lý văn bản nhận được thì sửa hàm này =====
 async function onText(text) {
   if (text === null) {
@@ -95,12 +87,12 @@ function connect() {
   const channel = current = readChannel();
   if (!channel) return showNoCode();
   if (asking) asking.cancel(); // mã vừa được nhập ở cửa sổ khác
-  statusBar.show();
+  statusBar.hide(); // có mã rồi thì chạy ngầm, không hiện gì
   receiver = new Receiver({
     server: server(),
     channel,
     onText,
-    onStatus: showStatus,
+    onStatus: () => {},
     onError: (err) => vscode.window.showWarningMessage('Phone Clip: ' + err.message),
   });
   receiver.start();
