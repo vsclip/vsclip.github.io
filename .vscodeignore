@@ -4,3 +4,5 @@
 !receiver.js
 !setup-page.js
 !media/qrcode.js
+!secret.js
+!media/nacl.min.js

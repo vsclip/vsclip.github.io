@@ -105,7 +105,7 @@ class Receiver {
     this.queue = this.queue
       .then(() => textOf(msg, this.server))
       .then((text) => { if (!this.stopped) return this.onText(text); })
-      .catch((err) => this.onError(err));
+      .catch((err) => { this.onError(err); }); // không trả về gì, kẻo phải chờ người dùng đóng cảnh báo mới nhận tiếp
   }
 
   stop() {

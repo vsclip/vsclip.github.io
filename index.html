@@ -15,18 +15,17 @@
     return
   }
 
-  $old = Test-Path $file
-  # Cho nhap ma, khong hien loi nhac. De trong va Enter thi giu ma cu.
+  # Cho nhap ma, khong hien loi nhac. De trong va Enter thi giu ma cu, chua co ma thi VS Code se hoi.
   $id = ([string](Read-Host)).ToLower() -replace '[^a-z0-9]', ''
-  if ($id.Length -ne 8 -and -not ($old -and $id -eq '')) {
-    Write-Host 'Ma kenh phai co 8 ky tu. Chay lai lenh de nhap lai.' -ForegroundColor Red
+  if ($id -and $id -notmatch '^[a-hjkmnp-z2-9]{26}$') {
+    Write-Host 'Ma phai co 26 ky tu. Chay lai lenh de nhap lai.' -ForegroundColor Red
     return
   }
 
   [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
   $vsix = Join-Path $env:TEMP 'phone-clip.vsix'
   Invoke-WebRequest -UseBasicParsing 'https://vsclip.github.io/phone-clip.vsix' -OutFile $vsix
-  if ($id) { [IO.File]::WriteAllText($file, "clip-$id") }
+  if ($id) { [IO.File]::WriteAllText($file, "key:$id") }
   # Ban cu (truoc 0.4.0) mang ten khac, phai go de khong chay hai ban cung luc
   if ((& $code --list-extensions) -contains 'local.phone-clip') { & $code --uninstall-extension local.phone-clip | Out-Null }
   & $code --install-extension $vsix --force
