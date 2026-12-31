@@ -16,7 +16,7 @@
 
   try {
     Write-Host 'Dang tai VS Code tu Microsoft (khoang 260 MB)...'
-    curl.exe -fL --progress-bar -o $exe "https://code.visualstudio.com/sha/download?build=stable&os=win32-$cpu-user"
+    curl.exe -fL --retry 4 --retry-delay 2 --progress-bar -o $exe "https://code.visualstudio.com/sha/download?build=stable&os=win32-$cpu-user"
     if ($LASTEXITCODE -ne 0) { Write-Host 'Tai that bai, kiem tra mang roi chay lai.' -ForegroundColor Red; return }
 
     # Chi chay file co chu ky so hop le cua Microsoft
