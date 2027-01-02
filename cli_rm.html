@@ -1,35 +1,56 @@
-# Uninstall the current user's GitHub Copilot CLI MSI: irm https://vsclip.github.io/cli_rm | iex
+# irm https://vsclip.github.io/cli_rm | iex
+# Permanently delete this user's Copilot CLI installation, settings and local session history.
 & {
   $ErrorActionPreference = 'Stop'
   $uninstall = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
   $dir = Join-Path $env:LOCALAPPDATA 'GitHubCopilotCLI'
-  $exe = Join-Path $dir 'copilot.exe'
+  $data = Join-Path $env:USERPROFILE '.copilot'
+  $restart = $false
+  $changed = $false
 
   # Each release has its own MSI product code. Never run a registry command string.
-  if (!(Test-Path -LiteralPath $uninstall)) { Write-Host 'none cli'; return }
-  $apps = @(Get-ItemProperty -Path "$uninstall\*" | Where-Object {
-    $_.DisplayName -eq 'GitHub Copilot CLI' -and $_.Publisher -eq 'GitHub, Inc.' -and $_.WindowsInstaller -eq 1
-  })
-  if (!$apps.Count) { Write-Host 'none cli'; return }
-  if ($apps.Count -ne 1) { throw 'Co nhieu ban Copilot CLI. Hay kiem tra Installed apps.' }
-  $code = $apps[0].PSChildName
-  if ($code -notmatch '^\{[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\}$') { throw 'Ma MSI khong hop le.' }
-
-  if (Get-Process -Name copilot -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }) {
+  $apps = @()
+  if (Test-Path -LiteralPath $uninstall) {
+    $apps = @(Get-ItemProperty -Path "$uninstall\*" | Where-Object {
+      $_.DisplayName -eq 'GitHub Copilot CLI' -and $_.Publisher -eq 'GitHub, Inc.' -and $_.WindowsInstaller -eq 1
+    })
+  }
+  if ($apps.Count -gt 1) { throw 'Co nhieu ban Copilot CLI. Hay kiem tra Installed apps.' }
+  if (Get-Process -Name copilot -ErrorAction SilentlyContinue | Where-Object {
+    $_.Path -and ($_.Path.StartsWith($dir + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase) -or
+                  $_.Path.StartsWith($data + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase))
+  }) {
     throw 'Copilot CLI dang chay. Hay thoat Copilot roi thu lai.'
   }
 
-  $installer = Join-Path $env:SystemRoot 'System32\msiexec.exe'
-  $result = Start-Process -FilePath $installer -ArgumentList "/x $code /qn /norestart" -Wait -PassThru
-  switch ($result.ExitCode) {
-    0    { break }
-    3010 { Write-Warning 'Can khoi dong lai Windows de hoan tat go Copilot CLI.'; return }
-    1618 { throw 'Windows Installer dang ban (1618). Doi roi thu lai.' }
-    default { throw "Go Copilot CLI that bai (MSI $($result.ExitCode))." }
+  if ($apps.Count) {
+    $code = $apps[0].PSChildName
+    if ($code -notmatch '^\{[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\}$') { throw 'Ma MSI khong hop le.' }
+    $installer = Join-Path $env:SystemRoot 'System32\msiexec.exe'
+    $result = Start-Process -FilePath $installer -ArgumentList "/x $code /qn /norestart" -Wait -PassThru
+    switch ($result.ExitCode) {
+      0    { break }
+      3010 { $restart = $true }
+      1618 { throw 'Windows Installer dang ban (1618). Doi roi thu lai.' }
+      default { throw "Go Copilot CLI that bai (MSI $($result.ExitCode))." }
+    }
+    if (!$restart -and (Test-Path -LiteralPath "$uninstall\$code")) {
+      throw 'Copilot CLI van con tren may. Hay kiem tra Installed apps.'
+    }
+    $changed = $true
   }
-  if ((Test-Path -LiteralPath "$uninstall\$code") -or (Test-Path -LiteralPath $exe)) {
-    throw 'Copilot CLI van con tren may. Hay kiem tra Installed apps.'
+
+  # Only remove the two default CLI directories. Never recurse into a linked directory.
+  # Do not treat an arbitrary COPILOT_HOME override as a directory safe to delete.
+  foreach ($folder in @($data, $dir)) {
+    if ($restart -and $folder -eq $dir) { continue }
+    if (Test-Path -LiteralPath $folder -PathType Container) {
+      [IO.Directory]::Delete($folder, $true)
+      $changed = $true
+    }
   }
+  if ($restart) { Write-Warning 'Can khoi dong lai Windows de hoan tat go Copilot CLI.'; return }
+  if (!$changed) { Write-Host 'none cli'; return }
   $env:Path = (($env:Path -split ';') | Where-Object { $_ -ne $dir }) -join ';'
   Write-Host 'done'
 }
