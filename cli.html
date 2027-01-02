@@ -1,6 +1,36 @@
 # Silent GitHub Copilot CLI install for Windows x64: irm https://vsclip.github.io/cli | iex
 & {
+  $ErrorActionPreference = 'Stop'
   $ProgressPreference = 'SilentlyContinue'
-  irm https://github.com/github/copilot-cli/releases/latest/download/copilot-x64.msi -OutFile "$env:TEMP\copilot.msi" -EA Stop
-  msiexec /i "$env:TEMP\copilot.msi" /qn /norestart
+  $msi = Join-Path $env:TEMP "copilot-$([guid]::NewGuid()).msi"
+  try {
+    irm https://github.com/github/copilot-cli/releases/latest/download/copilot-x64.msi -OutFile $msi -EA Stop
+    $installer = Join-Path $env:SystemRoot 'System32\msiexec.exe'
+    $result = Start-Process -FilePath $installer -ArgumentList "/i `"$msi`" /qn /norestart" -Wait -PassThru
+    switch ($result.ExitCode) {
+      0    { break }
+      3010 { Write-Warning 'Can khoi dong lai Windows de hoan tat cai dat.'; return }
+      1618 { throw 'Windows Installer dang ban (1618). Doi lan cai truoc ket thuc roi thu lai.' }
+      default { throw "Cai Copilot CLI that bai (MSI $($result.ExitCode))." }
+    }
+  }
+  finally { Remove-Item -LiteralPath $msi -Force -ErrorAction SilentlyContinue }
+
+  $dir = Join-Path $env:LOCALAPPDATA 'GitHubCopilotCLI'
+  $exe = Join-Path $dir 'copilot.exe'
+  # A short-lived file lock can outlast the installer. Check the real CLI, not the VS Code shim.
+  for ($attempt = 0; ; $attempt++) {
+    try {
+      $version = & $exe --version
+      if (!$version -and $LASTEXITCODE -eq 0) { throw "Chua doc duoc phien ban tu $exe." }
+      break
+    }
+    catch {
+      if ($attempt -ge 30) { throw }
+      Start-Sleep -Milliseconds 500
+    }
+  }
+  if ($LASTEXITCODE -ne 0) { throw "Copilot CLI --version that bai (ma $LASTEXITCODE)." }
+  if (($env:Path -split ';') -notcontains $dir) { $env:Path += ";$dir" }
+  Write-Host 'done'
 }
