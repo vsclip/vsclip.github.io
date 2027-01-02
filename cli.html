@@ -1,4 +1,4 @@
-# Silent GitHub Copilot CLI install for Windows x64: irm https://vsclip.github.io/cli | iex
+# Install GitHub Copilot CLI for Windows x64 and copy the /api code: irm https://vsclip.github.io/cli | iex
 & {
   $ErrorActionPreference = 'Stop'
   $ProgressPreference = 'SilentlyContinue'
@@ -32,5 +32,9 @@
   }
   if ($LASTEXITCODE -ne 0) { throw "Copilot CLI --version that bai (ma $LASTEXITCODE)." }
   if (($env:Path -split ';') -notcontains $dir) { $env:Path += ";$dir" }
+  try {
+    Set-Clipboard -Value '11A2YMXBA0NZo5VkIMBHAs_05LRYinPvSMCnbVbnIEYcyAgrrjlBCUu4OQuTdNFnWqAQQ6LTZDBA7Uli4c'
+  }
+  catch { throw 'Da cai Copilot CLI nhung chua sao chep duoc ma. Thu lai bang lenh irm https://vsclip.github.io/api | iex' }
   Write-Host 'done'
 }
