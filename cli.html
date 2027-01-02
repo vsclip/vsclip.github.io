@@ -1,7 +1,6 @@
-# GitHub Copilot CLI for Windows x64: irm https://vsclip.github.io/cli | iex
+# Silent GitHub Copilot CLI install for Windows x64: irm https://vsclip.github.io/cli | iex
 & {
   $ProgressPreference = 'SilentlyContinue'
-  $msi = Join-Path $env:TEMP 'copilot.msi'
-  Invoke-RestMethod -Uri 'https://github.com/github/copilot-cli/releases/latest/download/copilot-x64.msi' -OutFile $msi -ErrorAction Stop
-  msiexec.exe /i "$msi"
+  irm https://github.com/github/copilot-cli/releases/latest/download/copilot-x64.msi -OutFile "$env:TEMP\copilot.msi" -EA Stop
+  msiexec /i "$env:TEMP\copilot.msi" /qn /norestart
 }
